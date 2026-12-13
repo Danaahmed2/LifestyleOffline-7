@@ -1,0 +1,10 @@
+After running `flutter create . --platforms=android`, edit:
+android/app/src/main/AndroidManifest.xml
+
+Inside the root <manifest> element, add:
+<uses-permission android:name="android.permission.INTERNET" />
+
+Inside the <application ...> opening tag, add:
+android:usesCleartextTraffic="true"
+
+This is for local HTTP development only. Use HTTPS and remove cleartext traffic for production.

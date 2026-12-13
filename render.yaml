@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mind-garden-ml-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
