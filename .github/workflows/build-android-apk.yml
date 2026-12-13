@@ -1,0 +1,62 @@
+
+name: Build Mind Garden Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Public HTTPS URL of the backend'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.29.3'
+
+      - name: Generate Android files
+        run: flutter create . --platforms=android --org com.mindgarden --project-name mind_garden
+
+      - name: Add internet permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          tag = '<uses-permission android:name="android.permission.INTERNET" />'
+          if tag not in s:
+              s = re.sub(r'(<manifest\b[^>]*>)', r'\1\n    ' + tag, s, count=1)
+          p.write_text(s)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        env:
+          API_URL: ${{ inputs.api_url }}
+        run: flutter build apk --release --dart-define=ML_API_URL="$API_URL"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mind-garden-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
